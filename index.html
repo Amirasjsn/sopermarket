@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سوپرمارکت هوشمند</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{--card:255 255 255;--text:17 24 39;--muted:107 114 128;--bg:245 246 250;--primary:14 165 233;--accent:99 102 241}
+    .dark:root{--card:23 23 23;--text:229 231 235;--muted:156 163 175;--bg:12 12 12;--primary:56 189 248;--accent:129 140 248}
+    body{font-family:"Vazirmatn", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial}
+    .glass{backdrop-filter:saturate(180%) blur(12px); background:rgba(255,255,255,.6)}
+    .dark .glass{background:rgba(20,20,20,.45)}
+    .shimmer{position:relative;overflow:hidden}
+    .shimmer::after{content:"";position:absolute;inset:-100%;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.35),transparent 70%);animation:shine 1.4s infinite}
+    @keyframes shine{to{transform:translateX(200%)}}
+    .rtl-input::placeholder{text-align:right}
+  </style>
+</head>
+<body class="min-h-screen bg-[rgb(var(--bg))] text-[rgb(var(--text))] transition-colors">
+
+  <header class="sticky top-0 z-30 glass border-b border-white/20 dark:border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 grid place-items-center text-white font-extrabold">🛒</div>
+        <div>
+          <h1 class="font-extrabold text-xl leading-tight">سوپرمارکت هوشمند</h1>
+          <p class="text-xs text-[rgb(var(--muted))]">سریع، دقیق، شخصی‌سازی‌شده</p>
+        </div>
+      </div>
+
+      <div class="flex-1 flex items-center gap-3 max-md:hidden">
+        <div class="relative flex-1">
+          <input id="search" class="w-full rtl-input rounded-2xl bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-sky-400" placeholder="جستجوی محصول، برند یا دسته… (میانبر: /)" />
+          <kbd class="absolute left-3 top-1/2 -translate-y-1/2 text-xs px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10">/</kbd>
+        </div>
+        <select id="sort" class="rounded-2xl bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 px-3 py-2">
+          <option value="smart">مرتب‌سازی هوشمند</option>
+          <option value="priceAsc">ارزان‌ترین</option>
+          <option value="priceDesc">گران‌ترین</option>
+          <option value="popular">محبوب‌ترین</option>
+          <option value="newest">جدیدترین</option>
+        </select>
+        <button id="darkToggle" class="rounded-2xl px-3 py-2 bg-black/5 dark:bg-white/10">🌙/☀️</button>
+      </div>
+
+      <div class="ml-auto flex items-center gap-2">
+        <button id="assistantBtn" class="hidden md:inline-flex items-center gap-2 rounded-2xl px-3 py-2 bg-gradient-to-r from-sky-400 to-indigo-500 text-white shadow">
+          🤖 دستیار خرید
+        </button>
+        <button id="cartBtn" class="relative rounded-2xl px-3 py-2 bg-black/5 dark:bg-white/10">
+          🧺 سبد
+          <span id="cartCount" class="absolute -top-2 -left-2 text-xs bg-indigo-600 text-white rounded-full px-2 py-0.5">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <div class="md:hidden sticky top-[68px] z-20 bg-[rgb(var(--bg))] px-4 py-2 border-b border-black/5 dark:border-white/10">
+    <div class="flex gap-2">
+      <input id="searchM" class="flex-1 rtl-input rounded-xl bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 px-3 py-2" placeholder="جستجو…" />
+      <select id="sortM" class="rounded-xl bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 px-3 py-2">
+        <option value="smart">هوشمند</option>
+        <option value="priceAsc">ارزان</option>
+        <option value="priceDesc">گران</option>
+        <option value="popular">محبوب</option>
+        <option value="newest">جدید</option>
+      </select>
+      <button id="darkToggleM" class="rounded-xl px-3 py-2 bg-black/5 dark:bg-white/10">🌙</button>
+    </div>
+  </div>
+
+
+  <section class="max-w-7xl mx-auto px-4 mt-4">
+    <div class="rounded-3xl p-5 bg-gradient-to-br from-indigo-500/90 via-sky-500/90 to-cyan-400/90 text-white shadow-lg grid md:grid-cols-5 gap-4 items-center">
+      <div class="md:col-span-3">
+        <h2 class="text-2xl font-extrabold mb-1">پیشنهاد ویژه امروز</h2>
+        <p class="opacity-90">بسته اقتصادی صبحانه: نان تست، پنیر خامه‌ای، شیر ۱ لیتری و عسل ۴۵۰ گرمی — <span class="font-bold">۱۵٪ تخفیف</span></p>
+      </div>
+      <div class="md:col-span-2 flex items-center gap-3">
+        <input id="promo" class="flex-1 rounded-2xl bg-white/20 placeholder-white/70 px-3 py-2" placeholder="کد تخفیف (مثل: OFF15)" />
+        <button id="applyPromo" class="rounded-2xl px-4 py-2 bg-white text-indigo-700 font-bold">اعمال</button>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="max-w-7xl mx-auto px-4 mt-4">
+    <div id="categories" class="flex flex-wrap gap-2"></div>
+  </section>
+
+
+  <main class="max-w-7xl mx-auto px-4 mt-4 grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+    <aside class="lg:col-span-1 space-y-4">
+      <div class="rounded-3xl p-4 bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10">
+        <h3 class="font-bold mb-3">فیلترها</h3>
+        <label class="block text-sm mb-1">بازه قیمت (تومان)</label>
+        <div class="flex items-center gap-2">
+          <input id="minPrice" type="number" class="w-1/2 rounded-xl bg-white/90 dark:bg-black/30 border border-black/5 dark:border-white/10 px-2 py-1" placeholder="از" />
+          <input id="maxPrice" type="number" class="w-1/2 rounded-xl bg-white/90 dark:bg-black/30 border border-black/5 dark:border-white/10 px-2 py-1" placeholder="تا" />
+        </div>
+        <div class="mt-3 flex gap-2">
+          <label class="flex items-center gap-2 text-sm"><input id="inStockOnly" type="checkbox" class="scale-110"> فقط موجود</label>
+          <label class="flex items-center gap-2 text-sm"><input id="dealOnly" type="checkbox" class="scale-110"> فقط تخفیف‌دار</label>
+        </div>
+        <button id="clearFilters" class="mt-3 w-full rounded-xl bg-black/5 dark:bg-white/10 py-2">حذف فیلترها</button>
+      </div>
+
+      <div class="rounded-3xl p-4 bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10">
+        <h3 class="font-bold mb-2">پیشنهادهای هوشمند</h3>
+        <ul id="smartSuggest" class="space-y-2 text-sm text-[rgb(var(--muted))]"></ul>
+      </div>
+    </aside>
+
+    <section class="lg:col-span-3">
+      <div id="resultsInfo" class="text-sm text-[rgb(var(--muted))] mb-2"></div>
+      <div id="products" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+
+  <div id="cartDrawer" class="fixed top-0 left-0 w-full h-full pointer-events-none">
+    <div class="absolute inset-0 bg-black/40 opacity-0 transition-opacity"></div>
+    <div class="absolute top-0 right-0 h-full w-full sm:w-[420px] translate-x-full transition-transform">
+      <div class="h-full bg-[rgb(var(--card))] border-l border-black/10 dark:border-white/10 p-4 flex flex-col">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg">سبد خرید</h3>
+          <button id="closeCart" class="text-sm px-3 py-1 rounded-lg bg-black/5 dark:bg-white/10">بستن</button>
+        </div>
+        <div id="cartItems" class="mt-3 flex-1 overflow-auto space-y-3"></div>
+        <div class="border-t border-black/10 dark:border-white/10 pt-3 space-y-2">
+          <div class="flex justify-between text-sm"><span>جمع جزء</span><span id="subtotal">0</span></div>
+          <div class="flex justify-between text-sm"><span>تخفیف</span><span id="discount">0</span></div>
+          <div class="flex justify-between font-bold text-lg"><span>مبلغ قابل‌پرداخت</span><span id="total">0</span></div>
+          <button id="checkout" class="w-full rounded-2xl py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold">ثبت سفارش</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="assistant" class="rounded-2xl p-0 w-[min(640px,92vw)] bg-[rgb(var(--card))] border border-black/10 dark:border-white/10">
+    <div class="p-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+      <h3 class="font-bold">دستیار خرید 🤖</h3>
+      <button onclick="this.closest('dialog').close()" class="text-sm px-3 py-1 rounded-lg bg-black/5 dark:bg-white/10">بستن</button>
+    </div>
+    <div class="p-4 space-y-3">
+      <p class="text-sm text-[rgb(var(--muted))]">به من بگو دنبال چه می‌گردی؛ مثلا «برای صبحانه ۲ نفر چی پیشنهاد می‌دی؟»</p>
+      <div class="flex gap-2">
+        <input id="assistantInput" class="flex-1 rounded-xl bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 px-3 py-2 rtl-input" placeholder="مثلاً: یه شام ساده و ارزون می‌خوام" />
+        <button id="assistantGo" class="rounded-xl px-4 py-2 bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold">پیشنهاد</button>
+      </div>
+      <div id="assistantOut" class="text-sm"></div>
+    </div>
+  </dialog>
+
+  <template id="cardTemplate">
+    <div class="rounded-3xl bg-[rgb(var(--card))] border border-black/5 dark:border-white/10 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+      <div class="relative h-40 bg-gradient-to-br from-white to-white/40 dark:from-white/10 dark:to-white/5 grid place-items-center">
+        <svg viewBox="0 0 200 120" class="w-full h-full opacity-80">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <rect x="20" y="20" rx="14" width="160" height="80" fill="url(#g)"/>
+          <text x="100" y="70" text-anchor="middle" fill="white" font-size="22" font-weight="700">تصویر محصول</text>
+        </svg>
+        <div class="absolute top-2 right-2 flex gap-1">
+          <span class="badge-sale hidden text-xs px-2 py-0.5 rounded-lg bg-rose-500 text-white">٪تخفیف</span>
+          <span class="badge-new hidden text-xs px-2 py-0.5 rounded-lg bg-emerald-500 text-white">جدید</span>
+          <span class="badge-out hidden text-xs px-2 py-0.5 rounded-lg bg-slate-400 text-white">ناموجود</span>
+        </div>
+      </div>
+      <div class="p-3 space-y-1">
+        <div class="flex items-start justify-between gap-2">
+          <h4 class="title font-bold line-clamp-2"></h4>
+          <button class="fav text-xl leading-none">♡</button>
+        </div>
+        <p class="desc text-sm text-[rgb(var(--muted))] line-clamp-2"></p>
+        <div class="flex items-end justify-between">
+          <div>
+            <div class="price text-lg font-extrabold"></div>
+            <div class="text-xs text-[rgb(var(--muted))]"><span class="unit"></span> · <span class="brand"></span></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="minus rounded-xl bg-black/5 dark:bg-white/10 px-2 py-1">−</button>
+            <span class="qty w-6 text-center">0</span>
+            <button class="plus rounded-xl bg-indigo-600 text-white px-2 py-1">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="paymentModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl p-4 w-[90%] max-w-md">
+    <h3 class="font-bold">انتخاب روش پرداخت</h3>
+    <p>مبلغ قابل پرداخت: <span id="payAmount"></span></p>
+    <button id="paySimulate" class="bg-green-500 text-white px-4 py-2 rounded-lg w-full mt-2">پرداخت تستی</button>
+    <button id="closePay" class="bg-gray-300 px-4 py-2 rounded-lg w-full mt-2">بستن</button>
+    <p id="payMsg" class="text-sm text-gray-600 mt-2"></p>
+  </div>
+</div>
+
+  </template>
+
+  <script>
+
+    const products = [
+      {id:1, title:'شیر کم‌چرب ۱ لیتری', brand:'کاله', unit:'۱ لیتر', price:38000, stock:18, popular:85, created:'2025-08-01', category:'لبنیات', desc:'شیر پاستوریزه تازه با ماندگاری بالا', deal: true, dealPercent: 10},
+      {id:2, title:'پنیر خامه‌ای ۲۰۰ گرمی', brand:'میهن', unit:'۲۰۰ گرم', price:52000, stock:12, popular:78, created:'2025-07-10', category:'لبنیات', desc:'با بافت خامه‌ای و طعم ملایم', deal: false},
+      {id:3, title:'تخم‌مرغ بسته ۱۵ عددی', brand:'ترگل', unit:'۱۵ عدد', price:165000, stock:6, popular:92, created:'2025-06-28', category:'صبحانه', desc:'تخم‌مرغ تازه مرغداری‌های منتخب', deal: true, dealPercent: 7},
+      {id:4, title:'عسل طبیعی ۴۵۰ گرمی', brand:'شهدینه', unit:'۴۵۰ گرم', price:245000, stock:9, popular:70, created:'2025-05-25', category:'صبحانه', desc:'عسل کوهستان با عطر خوشایند', deal: false},
+      {id:5, title:'نان تست سبوس‌دار', brand:'سه نان', unit:'۴۰۰ گرم', price:68000, stock:0, popular:65, created:'2025-08-14', category:'نانوایی', desc:'نان تست نرم با فیبر بالا', deal: true, dealPercent: 12},
+      {id:6, title:'ماست ایسلندی ۹۰۰ گرمی', brand:'کاله', unit:'۹۰۰ گرم', price:155000, stock:4, popular:60, created:'2025-08-12', category:'لبنیات', desc:'پروتئین بالا، چربی کم', deal:false},
+      {id:7, title:'سینه مرغ ۱ کیلو', brand:'نامی نو', unit:'۱ کیلو', price:295000, stock:7, popular:88, created:'2025-07-30', category:'پروتئین', desc:'سینه مرغ بدون پوست و استخوان', deal:true, dealPercent: 9},
+      {id:8, title:'برنج هاشمی ۵ کیلویی', brand:'گلستان', unit:'۵ کیلو', price:1120000, stock:15, popular:95, created:'2025-04-09', category:'حبوبات و غلات', desc:'عطر و قد کشیدن عالی', deal:false},
+      {id:9, title:'روغن سرخ‌کردنی ۱.۸ لیتری', brand:'لادن', unit:'۱.۸ لیتر', price:235000, stock:10, popular:80, created:'2025-03-21', category:'مواد اولیه', desc:'پایداری حرارتی بالا', deal:true, dealPercent: 6},
+      {id:10, title:'سس مایونز ۴۵۰ گرمی', brand:'دلپذیر', unit:'۴۵۰ گرم', price:98000, stock:11, popular:74, created:'2025-07-02', category:'چاشنی', desc:'بافت کرمی با طعم متعادل', deal:false},
+      {id:11, title:'سیب قرمز ۱ کیلو', brand:'باغ ایرانی', unit:'۱ کیلو', price:89000, stock:20, popular:83, created:'2025-08-15', category:'میوه و سبزی', desc:'تازه و آبدار، مناسب میان‌وعده', deal:true, dealPercent: 15},
+      {id:12, title:'گوجه‌فرنگی ۱ کیلو', brand:'گلخانه‌ای', unit:'۱ کیلو', price:75000, stock:22, popular:77, created:'2025-08-16', category:'میوه و سبزی', desc:'رسیده و خوشرنگ', deal:false},
+      {id:13, title:'قهوه ترک ۲۵۰ گرمی', brand:'مولیناری', unit:'۲۵۰ گرم', price:198000, stock:8, popular:84, created:'2025-06-05', category:'نوشیدنی گرم', desc:'رست تازه با عطر قوی', deal:false},
+      {id:14, title:'نوشابه زیرو ۱.۵ لیتر', brand:'کوکاکولا', unit:'۱.۵ لیتر', price:68000, stock:25, popular:90, created:'2025-08-10', category:'نوشیدنی سرد', desc:'بدون قند با طعم کلاسیک', deal:true, dealPercent: 10},
+      {id:15, title:'چیپس سرکه‌نمکی', brand:'مزمز', unit:'۶۰ گرم', price:38000, stock:30, popular:86, created:'2025-05-12', category:'تنقلات', desc:'ترد و خوش‌طعم', deal:false},
+    ];
+
+    const categories = ['همه','لبنیات','صبحانه','نانوایی','پروتئین','حبوبات و غلات','مواد اولیه','چاشنی','میوه و سبزی','نوشیدنی گرم','نوشیدنی سرد','تنقلات'];
+
+
+    const state = {
+      q: '',
+      category: 'همه',
+      sort: 'smart',
+      min: null,
+      max: null,
+      inStockOnly: false,
+      dealOnly: false,
+      cart: JSON.parse(localStorage.getItem('cart')||'{}'),
+      promo: null,
+      favs: JSON.parse(localStorage.getItem('favs')||'[]'),
+      dark: localStorage.getItem('dark') === '1'
+    };
+
+    if (state.dark) document.documentElement.classList.add('dark');
+
+
+    const fmt = n => n.toLocaleString('fa-IR') + ' تومان';
+    const byId = id => document.getElementById(id);
+    const debounce = (fn,ms=300)=>{let t;return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+
+    function smartSort(list){
+      // blend: deal(40%), popularity(35%), recency(25%)
+      const now = new Date();
+      return [...list].sort((a,b)=> score(b)-score(a));
+      function score(p){
+        const dealScore = p.deal ? (p.dealPercent||5) : 0;
+        const popScore = p.popular || 0;
+        const days = Math.max(1,(now - new Date(p.created))/86400000);
+        const recency = 100/Math.sqrt(days);
+        return 0.4*dealScore + 0.35*popScore + 0.25*recency;
+      }
+    }
+
+
+    const catWrap = byId('categories');
+    categories.forEach(c=>{
+      const btn = document.createElement('button');
+      btn.className = 'px-3 py-1.5 rounded-xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-white/5 hover:bg-black/5 dark:hover:bg-white/10';
+      btn.textContent = c;
+      btn.onclick = ()=>{state.category=c; render();}
+      catWrap.appendChild(btn);
+    });
+
+
+    const grid = byId('products');
+    const cardTpl = byId('cardTemplate');
+
+    function render(){
+      // filters
+      let list = products.filter(p=>{
+        if (state.category!=='همه' && p.category!==state.category) return false;
+        if (state.q && !(p.title+p.brand+p.desc).includes(state.q)) return false;
+        if (state.min!=null && p.price < state.min) return false;
+        if (state.max!=null && p.price > state.max) return false;
+        if (state.inStockOnly && p.stock<=0) return false;
+        if (state.dealOnly && !p.deal) return false;
+        return true;
+      });
+
+
+      switch(state.sort){
+        case 'priceAsc': list.sort((a,b)=>a.price-b.price); break;
+        case 'priceDesc': list.sort((a,b)=>b.price-a.price); break;
+        case 'popular': list.sort((a,b)=>b.popular-a.popular); break;
+        case 'newest': list.sort((a,b)=>new Date(b.created)-new Date(a.created)); break;
+        default: list = smartSort(list);
+      }
+
+      byId('resultsInfo').textContent = `${list.length} نتیجه · دسته: ${state.category}`;
+
+
+      grid.innerHTML = '';
+      list.forEach(p=>{
+        const node = cardTpl.content.cloneNode(true);
+        node.querySelector('.title').textContent = p.title;
+        node.querySelector('.desc').textContent = p.desc;
+        node.querySelector('.price').textContent = p.deal ? `${fmt(p.price*(1-(p.dealPercent||0)/100))} ` : fmt(p.price);
+        node.querySelector('.unit').textContent = p.unit;
+        node.querySelector('.brand').textContent = p.brand;
+        if (p.deal) node.querySelector('.badge-sale').classList.remove('hidden');
+        if (p.stock<=0) node.querySelector('.badge-out').classList.remove('hidden');
+        if ((Date.now()-new Date(p.created))< 1000*60*60*24*10) node.querySelector('.badge-new').classList.remove('hidden');
+
+        const favBtn = node.querySelector('.fav');
+        if (state.favs.includes(p.id)) favBtn.textContent = '❤️';
+        favBtn.onclick = ()=>{ toggleFav(p.id); };
+
+        const qty = state.cart[p.id]?.qty || 0;
+        node.querySelector('.qty').textContent = qty;
+        node.querySelector('.minus').onclick = ()=> addToCart(p,-1);
+        node.querySelector('.plus').onclick = ()=> addToCart(p,1);
+
+        grid.appendChild(node);
+      });
+
+      renderSmartSuggest();
+      updateCartBadge();
+    }
+
+    function toggleFav(id){
+      const i = state.favs.indexOf(id);
+      if (i>-1) state.favs.splice(i,1); else state.favs.push(id);
+      localStorage.setItem('favs', JSON.stringify(state.favs));
+      render();
+    }
+
+    function addToCart(p,delta){
+      const item = state.cart[p.id] || {id:p.id, title:p.title, price:p.price, deal:p.deal, dealPercent:p.dealPercent||0, qty:0};
+      item.qty = Math.max(0, item.qty + delta);
+      if (p.stock<=0 && item.qty>0) { item.qty = 0; alert('این محصول موجود نیست.'); }
+      if (item.qty===0) delete state.cart[p.id]; else state.cart[p.id] = item;
+      localStorage.setItem('cart', JSON.stringify(state.cart));
+      render();
+      renderCart();
+    }
+
+    const cartDrawer = byId('cartDrawer');
+    const cartPanel = cartDrawer.children[1];
+    const cartBackdrop = cartDrawer.children[0];
+
+    function openCart(open=true){
+      cartDrawer.style.pointerEvents = open? 'auto':'none';
+      cartBackdrop.style.opacity = open? '1':'0';
+      cartPanel.style.transform = open? 'translateX(0)':'translateX(100%)';
+    }
+
+    byId('cartBtn').onclick = ()=>{ openCart(true); renderCart(); };
+    byId('closeCart').onclick = ()=> openCart(false);
+    cartBackdrop.onclick = ()=> openCart(false);
+
+    function calcTotals(){
+      let subtotal = 0; let discount = 0;
+      Object.values(state.cart).forEach(it=>{
+        const base = it.price * it.qty;
+        const dealCut = it.deal ? base*(it.dealPercent/100) : 0;
+        subtotal += base - dealCut;
+      });
+      if (state.promo === 'OFF15') discount += subtotal*0.15;
+      const total = Math.max(0, Math.round(subtotal - discount));
+      return {subtotal: Math.round(subtotal), discount: Math.round(discount), total};
+    }
+
+    function renderCart(){
+      const list = byId('cartItems');
+      list.innerHTML = '';
+      Object.values(state.cart).forEach(it=>{
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-black/5 dark:bg-white/10';
+        row.innerHTML = `
+          <div>
+            <div class="font-bold text-sm">${it.title}</div>
+            <div class="text-xs text-[rgb(var(--muted))]">${fmt(it.price)} × ${it.qty}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="px-2 py-1 rounded-lg bg-black/10 dark:bg-white/10" data-id="${it.id}" data-delta="-1">−</button>
+            <span class="w-6 text-center">${it.qty}</span>
+            <button class="px-2 py-1 rounded-lg bg-indigo-600 text-white" data-id="${it.id}" data-delta="1">+</button>
+          </div>`;
+        list.appendChild(row);
+      });
+      list.querySelectorAll('button').forEach(btn=>{
+        btn.onclick = ()=>{
+          const p = products.find(x=>x.id==btn.dataset.id);
+          addToCart(p, Number(btn.dataset.delta));
+        }
+      });
+
+      const {subtotal, discount, total} = calcTotals();
+      byId('subtotal').textContent = fmt(subtotal);
+      byId('discount').textContent = `− ${fmt(discount)}`;
+      byId('total').textContent = fmt(total);
+      byId('cartCount').textContent = Object.values(state.cart).reduce((a,b)=>a+b.qty,0);
+    }
+
+    function updateCartBadge(){
+      byId('cartCount').textContent = Object.values(state.cart).reduce((a,b)=>a+b.qty,0);
+    }
+
+
+    function renderSmartSuggest(){
+      const ul = byId('smartSuggest');
+      ul.innerHTML='';
+      const favCats = state.favs.map(id=>products.find(p=>p.id===id)?.category).filter(Boolean);
+      const topCat = favCats.sort((a,b)=>favCats.filter(x=>x===b).length - favCats.filter(x=>x===a).length)[0];
+      const tips = [];
+      if (topCat) tips.push(`به نظر می‌رسد «${topCat}» مورد علاقه شماست. محصولات جدید این دسته را ببینید.`);
+      if (state.dealOnly===false) tips.push('می‌خواهی فقط تخفیف‌دارها را ببینی؟ گزینه «فقط تخفیف‌دار» را فعال کن.');
+      if (state.inStockOnly===false) tips.push('برای نمایش سریع‌تر، فیلتر «فقط موجود» را روشن کن.');
+      const morning = (new Date()).getHours()<12;
+      if (morning) tips.push('برای صبحانه امروز: نان تست + پنیر خامه‌ای + شیر (بسته اقتصادی ویژه).');
+      (smartSort(products).slice(0,3)).forEach(p=>tips.push(`پیشنهاد هوشمند: ${p.title} با ${p.deal? p.dealPercent+'٪ تخفیف' : 'قیمت عالی'}.`));
+      tips.slice(0,5).forEach(t=>{
+        const li=document.createElement('li'); li.textContent=t; ul.appendChild(li);
+      });
+    }
+
+  
+    const assistantDialog = byId('assistant');
+    byId('assistantBtn').onclick = ()=> assistantDialog.showModal();
+    byId('assistantGo').onclick = ()=> {
+      const q = byId('assistantInput').value;
+      const out = byId('assistantOut');
+      const txt = q.trim();
+      if (!txt) { out.textContent='لطفاً یک نیاز را تایپ کن.'; return; }
+      const needles = [
+        {k:['صبحانه','صبح'], plan:['نان تست سبوس‌دار','پنیر خامه‌ای ۲۰۰ گرمی','شیر کم‌چرب ۱ لیتری','عسل طبیعی ۴۵۰ گرمی']},
+        {k:['نذری','پلو','برنج'], plan:['برنج هاشمی ۵ کیلویی','روغن سرخ‌کردنی ۱.۸ لیتری','سینه مرغ ۱ کیلو','گوجه‌فرنگی ۱ کیلو']},
+        {k:['میوه','ویتامین'], plan:['سیب قرمز ۱ کیلو','گوجه‌فرنگی ۱ کیلو']},
+        {k:['رژیمی','بدون قند'], plan:['نوشابه زیرو ۱.۵ لیتر','ماست ایسلندی ۹۰۰ گرمی']},
+      ];
+      const lower = txt;
+      const hit = needles.find(n=> n.k.some(w=> lower.includes(w)) );
+      if (hit){
+        const picks = products.filter(p=> hit.plan.includes(p.title));
+        picks.forEach(p=> addToCart(p,1));
+        out.textContent = `یک بسته پیشنهادی به سبد اضافه شد: ${hit.plan.join(' + ')}`;
+        openCart(true);
+      } else {
+        out.textContent = 'فعلاً بسته‌ای برای این درخواست ندارم؛ لطفاً کلمات کلیدی عمومی‌تری بنویس.';
+      }
+    };
+
+
+    function syncSort(){
+      const v = this.value; state.sort = v; byId('sortM').value=v; byId('sort').value=v; render();
+    }
+    byId('sort').onchange = syncSort; byId('sortM').onchange = syncSort;
+
+    const onSearch = debounce(e=>{ state.q = e.target.value.trim(); render(); });
+    byId('search').oninput = onSearch; byId('searchM').oninput = onSearch;
+
+    byId('minPrice').oninput = e=>{ state.min = e.target.value? Number(e.target.value): null; render(); };
+    byId('maxPrice').oninput = e=>{ state.max = e.target.value? Number(e.target.value): null; render(); };
+    byId('inStockOnly').onchange = e=>{ state.inStockOnly = e.target.checked; render(); };
+    byId('dealOnly').onchange = e=>{ state.dealOnly = e.target.checked; render(); };
+    byId('clearFilters').onclick = ()=>{ state.min=state.max=null; state.inStockOnly=false; state.dealOnly=false; byId('minPrice').value=''; byId('maxPrice').value=''; byId('inStockOnly').checked=false; byId('dealOnly').checked=false; render(); };
+
+    byId('applyPromo').onclick = ()=>{ state.promo = (byId('promo').value||'').trim().toUpperCase(); renderCart(); };
+
+
+    function toggleDark(){ document.documentElement.classList.toggle('dark'); state.dark = document.documentElement.classList.contains('dark'); localStorage.setItem('dark', state.dark?'1':'0'); }
+    byId('darkToggle').onclick = toggleDark; byId('darkToggleM').onclick = toggleDark;
+
+
+    window.addEventListener('keydown', e=>{
+      if (e.key === '/') { e.preventDefault(); (byId('search')||byId('searchM')).focus(); }
+      if (e.key === 'Escape') { openCart(false); }
+    });
+
+
+    render();
+    renderCart();
+
+    function createPaymentModal(){
+      if (document.getElementById('paymentModal')) return;
+      const modal = document.createElement('dialog');
+      modal.id = 'paymentModal';
+      modal.className = 'rounded-2xl p-0 w-[min(520px,92vw)] bg-[rgb(var(--card))] border border-black/10 dark:border-white/10';
+      modal.innerHTML = `
+        <div class="p-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+          <h3 class="font-bold">انتخاب روش پرداخت</h3>
+          <button class="text-sm px-3 py-1 rounded-lg bg-black/5 dark:bg-white/10" id="closePay">بستن</button>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="text-sm text-[rgb(var(--muted))]">مبلغ قابل‌پرداخت: <span id="payAmount" class="font-bold"></span></div>
+          <div class="grid grid-cols-1 gap-2">
+            <button id="paySimulate" class="w-full rounded-2xl py-2 bg-gradient-to-r from-amber-400 to-amber-600 text-white font-bold">پرداخت تستی (شبیه‌سازی)</button>
+            <button id="payStripe" class="w-full rounded-2xl py-2 bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold">پرداخت آنلاین (Stripe - نیاز به سرور)</button>
+          </div>
+          <div id="payMsg" class="text-sm text-[rgb(var(--muted))]"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector('#closePay').onclick = ()=> modal.close();
+
+      modal.querySelector('#paySimulate').onclick = ()=>{
+
+        const tx = 'TX-'+Date.now().toString(36).toUpperCase();
+        document.getElementById('payMsg').textContent = `پرداخت شبیه‌سازی‌شده با موفقیت انجام شد. شناسه تراکنش: ${tx}`;
+      
+        state.cart = {};
+        localStorage.removeItem('cart');
+        render(); renderCart();
+        setTimeout(()=> modal.close(), 1500);
+      };
+
+      modal.querySelector('#payStripe').onclick = async ()=>{
+
+        const sessionReq = {
+          items: Object.values(state.cart).map(it=>({id:it.id, qty:it.qty, title:it.title, unit_price:it.price}))
+        };
+        document.getElementById('payMsg').textContent = 'در حال انتقال به درگاه پرداخت...';
+        try{
+          const r = await fetch('/create-checkout-session', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(sessionReq)
+          });
+          if (!r.ok) throw new Error('خطا در ایجاد جلسه پرداخت');
+          const data = await r.json();
+          if (data.url) window.location.href = data.url; 
+          else throw new Error('آدرس پرداخت بازنگشت');
+        }catch(err){
+          document.getElementById('payMsg').textContent = 'خطا: '+err.message+'. برای استفاده از این حالت، یک endpoint سرور /create-checkout-session با Stripe API ایجاد کنید.';
+        }
+      };
+    }
+
+  
+    byId('checkout').onclick = ()=>{
+      const totals = calcTotals();
+      createPaymentModal();
+      const modal = byId('paymentModal');
+      byId('payAmount')?.remove(); 
+      modal.querySelector('#payAmount').textContent = fmt(totals.total);
+      modal.showModal();
+    };
+// نمایش مودال
+document.getElementById("checkout").onclick = () => {
+  document.getElementById("payAmount").textContent = fmt(calcTotals().total);
+  document.getElementById("paymentModal").classList.remove("hidden");
+};
+
+// بستن مودال
+document.getElementById("closePay").onclick = () => {
+  document.getElementById("paymentModal").classList.add("hidden");
+};
+
+// پرداخت تستی
+document.getElementById("paySimulate").onclick = () => {
+  const tx = "TX-" + Date.now().toString(36).toUpperCase();
+  document.getElementById("payMsg").textContent =
+    "✅ پرداخت تستی موفق! کد تراکنش: " + tx;
+
+  // پاک کردن سبد
+  state.cart = {};
+  localStorage.removeItem("cart");
+  render();
+  renderCart();
+};
+
+
+  </script>
+  
+</body>
+</html>
